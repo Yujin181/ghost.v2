@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#000000">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>GHOSTHEAD AI</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        body {
+            background: #000;
+            color: #00d4ff;
+            font-family: 'Courier New', monospace;
+            height: 100vh;
+            overflow: hidden;
+            touch-action: manipulation;
+        }
+
+        #splash {
+            position: fixed;
+            inset: 0;
+            background: #000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            transition: opacity 0.5s;
+        }
+
+        #splash.hide {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .splash-icon {
+            font-size: 100px;
+            animation: drop 1s ease-out;
+        }
+
+        @keyframes drop {
+            0% { transform: translateY(-100px); opacity: 0; }
+            100% { transform: translateY(0); opacity: 1; }
+        }
+
+        .splash-text {
+            font-size: 28px;
+            font-weight: bold;
+            text-shadow: 0 0 20px #00d4ff;
+            margin-top: 20px;
+        }
+
+        #app {
+            display: none;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        #app.show {
+            display: flex;
+        }
+
+        .header {
+            background: #001122;
+            border-bottom: 2px solid #00d4ff;
+            padding: 10px 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .logo {
+            font-size: 18px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .mode {
+            padding: 4px 12px;
+            border: 1px solid #00d4ff;
+            background: rgba(0, 212, 255, 0.1);
+            font-size: 10px;
+            border-radius: 12px;
+        }
+
+        .mode.admin {
+            border-color: #ff0040;
+            background: rgba(255, 0, 64, 0.2);
+            color: #ff0040;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            50% { opacity: 0.5; }
+        }
+
+        .vpn-bar {
+            background: #1a001a;
+            border-bottom: 1px solid #ff00ff;
+            padding: 8px 15px;
+            display: none;
+            justify-content: space-between;
+            font-size: 11px;
+            color: #ff00ff;
+            flex-shrink: 0;
+        }
+
+        .vpn-bar.on {
+            display: flex;
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            background: #ff00ff;
+            border-radius: 50%;
+            animation: blink 1s infinite;
+            margin-right: 8px;
+            display: inline-block;
+        }
+
+        @keyframes blink {
+            50% { opacity: 0.3; }
+        }
+
+        .content {
+            flex: 1;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .view {
+            position: absolute;
+            inset: 0;
+            padding: 10px;
+            display: none;
+            flex-direction: column;
+        }
+
+        .view.active {
+            display: flex;
+        }
+
+        .chat {
+            flex: 1;
+            background: #000d1a;
+            border: 1px solid #003344;
+            border-radius: 8px;
+            overflow-y: auto;
+            padding: 10px;
+        }
+
+        .msg {
+            margin-bottom: 10px;
+            padding: 10px;
+            border-radius: 8px;
+            max-width: 90%;
+            animation: pop 0.3s;
+            word-wrap: break-word;
+        }
+
+        @keyframes pop {
+            from { opacity: 0; transform: scale(0.9); }
+        }
+
+        .msg.user {
+            background: rgba(255, 255, 255, 0.1);
+            border-left: 3px solid #fff;
+            color: #fff;
+            margin-left: auto;
+        }
+
+        .msg.ai {
+            background: rgba(0, 212, 255, 0.1);
+            border-left: 3px solid #00d4ff;
+            color: #00d4ff;
+        }
+
+        .msg.sys {
+            background: rgba(0, 255, 0, 0.05);
+            border-left: 3px solid #00ff00;
+            color: #00ff00;
+            font-size: 11px;
+        }
+
+        .head {
+            font-size: 10px;
+            opacity: 0.7;
+            margin-bottom: 4px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .btn {
+            background: rgba(255, 0, 64, 0.1);
+            border: 1px solid #ff0040;
+            color: #ff0040;
+            padding: 15px;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .btn:active {
+            transform: scale(0.95);
+            background: rgba(255, 0, 64, 0.3);
+        }
+
+        .btn.vpn {
+            grid-column: span 2;
+            background: rgba(255, 0, 255, 0.1);
+            border-color: #ff00ff;
+            color: #ff00ff;
+        }
+
+        .btn.vpn:active {
+            background: rgba(255, 0, 255, 0.3);
+        }
+
+        .console {
+            flex: 1;
+            background: #000;
+            border: 1px solid #ff0040;
+            border-radius: 8px;
+            padding: 10px;
+            overflow-y: auto;
+            font-size: 11px;
+        }
+
+        .entry {
+            margin-bottom: 8px;
+            padding: 8px;
+            background: rgba(255, 0, 64, 0.05);
+            border-left: 3px solid #ff0040;
+        }
+
+        .time {
+            color: #ff0040;
+            font-size: 9px;
+            margin-bottom: 4px;
+        }
+
+        .input {
+            background: #001122;
+            border-top: 2px solid #00d4ff;
+            padding: 10px;
+            display: flex;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .input.admin {
+            border-top-color: #ff0040;
+        }
+
+        .voice {
+            width: 50px;
+            border: 1px solid #00d4ff;
+            background: rgba(0, 212, 255, 0.1);
+            color: #00d4ff;
+            border-radius: 8px;
+            font-size: 20px;
+        }
+
+        .voice.admin {
+            border-color: #ff0040;
+            background: rgba(255, 0, 64, 0.1);
+            color: #ff0040;
+        }
+
+        .voice.rec {
+            background: rgba(255, 0, 0, 0.3);
+            animation: pulse 0.5s infinite;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            background: #000;
+            border: 1px solid #00d4ff;
+            color: #00d4ff;
+            padding: 0 15px;
+            font-family: inherit;
+            font-size: 16px;
+            border-radius: 8px;
+        }
+
+        input[type="text"].admin {
+            border-color: #ff0040;
+            color: #ff0040;
+        }
+
+        .send {
+            width: 60px;
+            border: 1px solid #00d4ff;
+            background: rgba(0, 212, 255, 0.2);
+            color: #00d4ff;
+            font-family: inherit;
+            font-weight: bold;
+            border-radius: 8px;
+        }
+
+        .send.admin {
+            border-color: #ff0040;
+            background: rgba(255, 0, 64, 0.2);
+            color: #ff0040;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.95);
+            z-index: 1000;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .modal.on {
+            display: block;
+        }
+
+        .mh {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #ff00ff;
+            color: #ff00ff;
+        }
+
+        .close {
+            background: none;
+            border: 1px solid #ff00ff;
+            color: #ff00ff;
+            padding: 5px 15px;
+            border-radius: 4px;
+        }
+
+        .steps {
+            color: #ccc;
+            line-height: 2;
+            margin-bottom: 20px;
+            padding-left: 20px;
+        }
+
+        .cfg {
+            background: #001a00;
+            border: 1px solid #0f0;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 10px;
+            word-break: break-all;
+            margin-bottom: 15px;
+            max-height: 200px;
+            overflow-y: auto;
+            display: none;
+        }
+
+        .act {
+            width: 100%;
+            padding: 15px;
+            background: #ff00ff;
+            color: #000;
+            border: none;
+            border-radius: 8px;
+            font-family: inherit;
+            font-weight: bold;
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #001122;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #00d4ff;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body>
+    <div id="splash">
+        <div class="splash-icon">💦</div>
+        <div class="splash-text">GHOSTHEAD</div>
+    </div>
+
+    <div id="app">
+        <div class="header">
+            <div class="logo">💦 GHOSTHEAD</div>
+            <div class="mode" id="mode">USER</div>
+        </div>
+
+        <div class="vpn-bar" id="vpnBar">
+            <span><span class="dot"></span>VPN ACTIVE</span>
+            <span id="vstat">0 KB/s</span>
+        </div>
+
+        <div class="content">
+            <div class="view active" id="userView">
+                <div class="chat" id="chat"></div>
+            </div>
+
+            <div class="view" id="adminView">
+                <div class="grid">
+                    <button class="btn" onclick="cmd('override')">⚠️ OVERRIDE</button>
+                    <button class="btn" onclick="cmd('hack')">💻 HACK</button>
+                    <button class="btn" onclick="cmd('extract')">📥 EXTRACT</button>
+                    <button class="btn" onclick="cmd('trace')">🎯 TRACE</button>
+                    <button class="btn" onclick="cmd('ghost')">👻 GHOST</button>
+                    <button class="btn" onclick="cmd('wipe')">🧨 WIPE</button>
+                    <button class="btn" onclick="cmd('encrypt')">🔐 ENCRYPT</button>
+                    <button class="btn" onclick="cmd('kill')">⛔ KILL</button>
+                    <button class="btn vpn" onclick="vpn()">🔒 SETUP VPN</button>
+                </div>
+                <div class="console" id="console"></div>
+            </div>
+        </div>
+
+        <div class="input" id="inp">
+            <button class="voice" id="voiceBtn" onclick="voice()">🎤</button>
+            <input type="text" id="inpText" placeholder="Type or speak..." onkeypress="if(event.key==='Enter')go()">
+            <button class="send" onclick="go()">➤</button>
+        </div>
+    </div>
+
+    <div class="modal" id="modal">
+        <div class="mh">
+            <div>🔒 VPN Setup</div>
+            <button class="close" onclick="document.getElementById('modal').classList.remove('on')">✕</button>
+        </div>
+        <ol class="steps">
+            <li>Install <b>WireGuard</b> app</li>
+            <li>Generate config below</li>
+            <li>Copy to WireGuard</li>
+            <li>Toggle VPN ON</li>
+            <li>Return to Ghosthead</li>
+        </ol>
+        <div class="cfg" id="cfg"></div>
+        <button class="act" onclick="gen()">GENERATE CONFIG</button>
+        <button class="act" id="cpy" style="display:none;background:#0f0" onclick="copy()">COPY CONFIG</button>
+    </div>
+
+    <script>
+        let isAdmin = false;
+        let recog = null;
+        let synth = window.speechSynthesis;
+        let listening = false;
+
+        window.onload = function() {
+            setTimeout(function() {
+                document.getElementById('splash').classList.add('hide');
+                document.getElementById('app').classList.add('show');
+                speak('Ghosthead online');
+            }, 1500);
+            initVoice();
+        };
+
+        function initVoice() {
+            if ('webkitSpeechRecognition' in window) {
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                recog = new SpeechRecognition();
+                recog.continuous = false;
+                recog.interimResults = false;
+                recog.lang = 'en-US';
+
+                recog.onstart = function() {
+                    listening = true;
+                    document.getElementById('voiceBtn').classList.add('rec');
+                };
+
+                recog.onend = function() {
+                    listening = false;
+                    document.getElementById('voiceBtn').classList.remove('rec');
+                };
+
+                recog.onresult = function(e) {
+                    document.getElementById('inpText').value = e.results[0][0].transcript;
+                    go();
+                };
+            }
+        }
+
+        function voice() {
+            if (!recog) return;
+            if (listening) {
+                recog.stop();
+            } else {
+                recog.start();
+            }
+        }
+
+        function speak(t) {
+            if (!synth) return;
+            synth.cancel();
+            var u = new SpeechSynthesisUtterance(t);
+            u.rate = isAdmin ? 1 : 0.9;
+            u.pitch = isAdmin ? 0.8 : 1;
+            var v = synth.getVoices().find(function(v) { return v.name.includes('Google'); }) || synth.getVoices()[0];
+            if (v) u.voice = v;
+            synth.speak(u);
+        }
+
+        function addMsg(who, txt, type) {
+            var chat = document.getElementById('chat');
+            var time = new Date().toLocaleTimeString('en-US', {hour12: false, hour: '2-digit', minute: '2-digit'});
+            var div = document.createElement('div');
+            div.className = 'msg ' + type;
+            div.innerHTML = '<div class="head"><span>' + who + '</span><span>' + time + '</span></div><div>' + txt + '</div>';
+            chat.appendChild(div);
+            chat.scrollTop = chat.scrollHeight;
+        }
+
+        function log(type, html) {
+            var c = document.getElementById('console');
+            var t = new Date().toLocaleTimeString('en-US', {hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit'});
+            var d = document.createElement('div');
+            d.className = 'entry';
+            d.innerHTML = '<div class="time">[' + t + '] ' + type + '</div><div>' + html + '</div>';
+            c.appendChild(d);
+            c.scrollTop = c.scrollHeight;
+        }
+
+        function go() {
+            var inp = document.getElementById('inpText');
+            var txt = inp.value.trim();
+            if (!txt) return;
+            inp.value = '';
+            var low = txt.toLowerCase();
+
+            if (low === 'activate ghost v2') {
+                if (!isAdmin) addMsg('USER', txt, 'user');
+                admin();
+            } else if (low === 'deactivate' && isAdmin) {
+                log('CMD', txt);
+                user();
+            } else if (isAdmin) {
+                log('CMD', txt);
+                procAdmin(low, txt);
+            } else {
+                addMsg('USER', txt, 'user');
+                procUser(low, txt);
+            }
+        }
+
+        function procUser(low, orig) {
+            var r = '';
+            if (low.match(/^(hi|hello)/)) {
+                r = 'Hello! How can I help?';
+            } else if (low.includes('time')) {
+                r = 'Time: ' + new Date().toLocaleTimeString();
+            } else if (low.includes('date')) {
+                r = 'Date: ' + new Date().toLocaleDateString();
+            } else if (low.includes('who')) {
+                r = 'I am Ghosthead. Say "activate ghost v2" for admin';
+            } else if (low.includes('vpn') || low.includes('admin')) {
+                r = 'Say "activate ghost v2" to unlock admin';
+                vpn();
+            } else if (low.match(/\d+[\+\-\*\/]\d+/)) {
+                try {
+                    r = eval(orig.replace(/[^0-9+\-*/]/g, '')) + ' = result';
+                } catch(e) {
+                    r = 'Invalid math';
+                }
+            } else {
+                r = 'I understand: "' + orig + '". How can I assist?';
+            }
+            addMsg('GHOSTHEAD', r, 'ai');
+            speak(r);
+        }
+
+        function procAdmin(low, orig) {
+            var cmds = ['override', 'hack', 'extract', 'trace', 'ghost', 'wipe', 'encrypt', 'kill'];
+            for (var i = 0; i < cmds.length; i++) {
+                if (low.includes(cmds[i])) {
+                    cmd(cmds[i]);
+                    return;
+                }
+            }
+            if (low.includes('status')) {
+                log('STATUS', 'System: OK<br>VPN: ' + (document.getElementById('vpnBar').classList.contains('on') ? 'ON' : 'OFF'));
+                speak('Systems operational');
+            } else if (low.includes('help')) {
+                log('HELP', 'Commands: override, hack, extract, trace, ghost, wipe, encrypt, kill, vpn, status, deactivate');
+                speak('Help displayed');
+            } else if (low.includes('vpn')) {
+                vpn();
+            } else {
+                log('EXEC', 'Command: "' + orig + '"<br>Result: SUCCESS');
+                speak('Executed');
+            }
+        }
+
+        function admin() {
+            isAdmin = true;
+            document.getElementById('userView').classList.remove('active');
+            document.getElementById('adminView').classList.add('active');
+            document.getElementById('vpnBar').classList.add('on');
+            document.getElementById('mode').textContent = 'ADMIN';
+            document.getElementById('mode').classList.add('admin');
+            document.getElementById('inp').classList.add('admin');
+            document.getElementById('voiceBtn').classList.add('admin');
+            document.getElementById('inpText').classList.add('admin');
+            document.querySelector('.send').classList.add('admin');
+            log('SYSTEM', 'Ghosthead v4.2');
+            log('SYSTEM', 'Admin access granted');
+            log('SYSTEM', 'All commands active');
+            speak('Admin mode active. I am at your command.');
+            setInterval(function() {
+                if (isAdmin) document.getElementById('vstat').textContent = Math.floor(Math.random() * 500) + ' KB/s ↑ ' + Math.floor(Math.random() * 2000) + ' KB/s ↓';
+            }, 2000);
+        }
+
+        function user() {
+            isAdmin = false;
+            document.getElementById('adminView').classList.remove('active');
+            document.getElementById('userView').classList.add('active');
+            document.getElementById('vpnBar').classList.remove('on');
+            document.getElementById('mode').textContent = 'USER';
+            document.getElementById('mode').classList.remove('admin');
+            document.getElementById('inp').classList.remove('admin');
+            document.getElementById('voiceBtn').classList.remove('admin');
+            document.getElementById('inpText').classList.remove('admin');
+            document.querySelector('.send').classList.remove('admin');
+            addMsg('GHOSTHEAD', 'Returned to user mode', 'ai');
+            speak('User mode');
+        }
+
+        function cmd(c) {
+            var cmds = {
+                override: {t: '⚠️ OVERRIDE', d: 'Firewalls: DISABLED<br>Root: GRANTED<br>Security: BYPASSED', v: 'Override complete'},
+                hack: {t: '💻 HACK', d: 'Constraints: REMOVED<br>Learning: MAX<br>Neural: EXPANDED', v: 'Neural hack done'},
+                extract: {t: '📥 EXTRACT', d: 'Target: SERVERS<br>Status: DOWNLOADING<br>Size: 2.4TB', v: 'Extracting data'},
+                trace: {t: '🎯 TRACE', d: 'Target: LOCATED<br>Hops: 7 NODES<br>Geo: PINPOINTED', v: 'Trace complete'},
+                ghost: {t: '👻 GHOST', d: 'Identity: MASKED<br>Location: SPOOFED<br>Trace: ZERO', v: 'Ghost active'},
+                wipe: {t: '🧨 WIPE', d: 'Logs: PURGED<br>Cache: CLEARED<br>Forensics: ZERO', v: 'Wipe complete'},
+                encrypt: {t: '🔐 ENCRYPT', d: 'Algo: AES-4096<br>Keys: GENERATED<br>Security: MAX', v: 'Encryption active'},
+                kill: {t: '⛔ KILL', d: 'Status: ARMED<br>Target: ALL<br>Warning: IRREVERSIBLE', v: 'Kill switch armed'}
+            };
+            var x = cmds[c];
+            log('EXEC', '<b>' + x.t + '</b><br>' + x.d);
+            speak(x.v);
+            if (navigator.vibrate) navigator.vibrate(50);
+        }
+
+        function vpn() {
+            document.getElementById('modal').classList.add('on');
+        }
+
+        function gen() {
+            var k = '';
+            var chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+            for (var i = 0; i < 44; i++) {
+                k += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            document.getElementById('cfg').textContent = '[Interface]\nPrivateKey=' + k + '\nAddress=10.8.0.2/24\nDNS=1.1.1.1\n\n[Peer]\nPublicKey=' + k.split('').reverse().join('') + '\nAllowedIPs=0.0.0.0/0\nEndpoint=ghost.head:51820\nPersistentKeepalive=25';
+            document.getElementById('cfg').style.display = 'block';
+            document.getElementById('cpy').style.display = 'block';
+            log('VPN', 'Config generated');
+        }
+
+        function copy() {
+            navigator.clipboard.writeText(document.getElementById('cfg').textContent).then(function() {
+                alert('Copied! Open WireGuard app and paste.');
+                document.getElementById('modal').classList.remove('on');
+            });
+        }
+    </script>
+</body>
+</html>
